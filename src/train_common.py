@@ -6,10 +6,16 @@ from pathlib import Path
 
 import torch
 import torch.nn.functional as F
+from torch.utils.data import DataLoader, Subset
 
 
 def masked_l1(a, b, m):
     return (m * (a - b).abs()).sum() / (m.sum() * a.shape[1] + 1e-8)
+
+
+def mae(a, b, m):
+    """Per-image masked mean absolute error, returns tensor (N,)."""
+    return (m * (a - b).abs()).flatten(1).sum(1) / (m.flatten(1).sum(1) * a.shape[1] + 1e-8)
 
 
 def psnr(a, b, m):
@@ -35,6 +41,29 @@ def ssim(a, b, m):
     smap = ((2 * mu_a * mu_b + C1) * (2 * s_ab + C2)) / ((mu_a ** 2 + mu_b ** 2 + C1) * (s_aa + s_bb + C2))
     smap = smap.mean(1, keepdim=True)
     return (smap * m).flatten(1).sum(1) / (m.flatten(1).sum(1) + 1e-8)
+
+
+def fixed_train_loader(train_ds, n, bs, workers):
+    """Fixed, evenly spaced subset of the training set for learning curves (same samples in every run and epoch)."""
+    idx = torch.linspace(0, len(train_ds) - 1, min(n, len(train_ds))).round().long().unique().tolist()
+    return DataLoader(Subset(train_ds, idx), batch_size=bs, shuffle=False, num_workers=workers)
+
+
+class CurveLog:
+    """log_full.csv: the same metrics, computed the same way (eval mode, after the epoch), on the
+    training subset and on the validation set. log.csv keeps its old format."""
+    KEYS = ("mae", "psnr", "ssim", "mae_full", "psnr_full")
+
+    def __init__(self, path, append=False):
+        self.f = open(path, "a" if append else "w", newline="")
+        if not append:
+            self.f.write(",".join(["epoch", "train_loss_running"] + [f"{s}_{k}" for s in ("train", "val")
+                                                                     for k in self.KEYS]) + "\n")
+
+    def write(self, epoch, running, train, val):
+        cells = [r.get(k, "") for r in (train, val) for k in self.KEYS]
+        self.f.write(",".join(str(c) for c in [epoch, running] + cells) + "\n")
+        self.f.flush()
 
 
 def run_context(dev):

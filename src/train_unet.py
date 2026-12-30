@@ -38,7 +38,7 @@ from torch.utils.data import DataLoader
 
 from raft_geom import RaftGeom, RSSampleDataset
 from raft_unet import build, load_model
-from train_common import masked_l1, psnr, ssim, run_context, dataset_info
+from train_common import masked_l1, mae, psnr, ssim, run_context, dataset_info, fixed_train_loader, CurveLog
 
 
 def to_dev(b, dev):
@@ -67,6 +67,7 @@ def evaluate(model, loader, dev, names=None):
         r = {"psnr": psnr(pred, b["gs_a"], m), "ssim": ssim(pred, b["gs_a"], m),
              "psnr_in": psnr(b["rs_a"], b["gs_a"], m), "ssim_in": ssim(b["rs_a"], b["gs_a"], m),
              "psnr_full": psnr(pred, b["gs_a"], one), "psnr_full_in": psnr(b["rs_a"], b["gs_a"], one),
+             "mae": mae(pred, b["gs_a"], m), "mae_full": mae(pred, b["gs_a"], one),
              "valid": m.flatten(1).mean(1)}
         if "valid_geom" in aux:                  # corrgeom: share of pixels the geometry corrects
             r["valid_geom"] = aux["valid_geom"].flatten(1).mean(1)
@@ -149,7 +150,12 @@ def main():
     ap.add_argument("--eval", default=None, help="checkpoint to evaluate instead of training")
     ap.add_argument("--eval-json", default=None)
     ap.add_argument("--per-sample", default=None, help="eval: CSV with metrics of every val sample")
+    ap.add_argument("--curve-train", type=int, default=0,
+                    help="> 0: after every epoch also evaluate N fixed training samples and write log_full.csv")
+    ap.add_argument("--seed", type=int, default=None)
     a = ap.parse_args()
+    if a.seed is not None:
+        torch.manual_seed(a.seed)
     if a.single and a.mode in ("refine", "corrgeom"):
         ap.error("--single works with plain / ae / corr (the geometry needs camera B)")
 
@@ -245,6 +251,11 @@ def main():
                      "input_psnr", "input_ssim", "blend_b", "sec"])
         wr.writerow([0, "", r0["psnr"], r0["ssim"], r0["psnr_full"], r0.get("psnr_geom", ""),
                      r0.get("ssim_geom", ""), r0["psnr_in"], r0["ssim_in"], r0.get("blend_b", ""), 0])
+    if a.curve_train:
+        curve_dl = fixed_train_loader(train_ds, a.curve_train, a.bs, a.workers)
+        curve = CurveLog(run / "log_full.csv", append=start > 0)
+        if start == 0:
+            curve.write(0, "", evaluate(model, curve_dl, dev)[0], r0)
 
     frozen, last_full = 0, math.nan
     for ep in range(start, a.epochs):
@@ -275,6 +286,11 @@ def main():
         wr.writerow([ep + 1, tot / nb, r["psnr"], r["ssim"], r["psnr_full"], r.get("psnr_geom", ""),
                      r.get("ssim_geom", ""), r["psnr_in"], r["ssim_in"], r.get("blend_b", ""), dt])
         log.flush()
+        if a.curve_train:
+            rt, _ = evaluate(model, curve_dl, dev)
+            curve.write(ep + 1, tot / nb, rt, r)
+            print(f"   curves: train MAE {rt['mae_full']:.4f} PSNR {rt['psnr_full']:.2f} | "
+                  f"val MAE {r['mae_full']:.4f} PSNR {r['psnr_full']:.2f}", flush=True)
         ck = {"mode": a.mode, "model_args": model_args, "model": model.state_dict(), "opt": opt.state_dict(),
               "sched": sched.state_dict(), "epoch": ep + 1, "best": max(best, r["psnr"]), "val": r}
         torch.save(ck, run / "last.pt")

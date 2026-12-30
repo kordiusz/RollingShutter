@@ -27,7 +27,7 @@ import torch
 from torch.utils.data import DataLoader
 
 from raft_geom import RaftGeom, RSSampleDataset, load_raft_geom
-from train_common import masked_l1, psnr, ssim, run_context, dataset_info
+from train_common import masked_l1, mae, psnr, ssim, run_context, dataset_info, fixed_train_loader, CurveLog
 
 
 def to_dev(b, dev):
@@ -41,14 +41,14 @@ def forward(model, b):
 @torch.no_grad()
 def evaluate(model, loader, dev):
     model.eval()
-    acc = {k: [] for k in ("psnr", "ssim", "psnr_in", "ssim_in", "valid")}
+    acc = {k: [] for k in ("psnr", "ssim", "psnr_in", "ssim_in", "valid", "mae")}
     for b in loader:
         b = to_dev(b, dev)
         pred, aux = forward(model, b)
         m = aux["valid"]
         acc["psnr"].append(psnr(pred, b["gs_a"], m)); acc["ssim"].append(ssim(pred, b["gs_a"], m))
         acc["psnr_in"].append(psnr(b["rs_a"], b["gs_a"], m)); acc["ssim_in"].append(ssim(b["rs_a"], b["gs_a"], m))
-        acc["valid"].append(m.flatten(1).mean(1))
+        acc["valid"].append(m.flatten(1).mean(1)); acc["mae"].append(mae(pred, b["gs_a"], m))
     return {k: torch.cat(v).mean().item() for k, v in acc.items()}
 
 
@@ -98,7 +98,12 @@ def main():
     ap.add_argument("--limit", type=int, default=None)
     ap.add_argument("--no-pretrained", action="store_true", help="(debug) random RAFT weights")
     ap.add_argument("--init", default=None, help="start fine-tuning from this checkpoint's RAFT weights (best.pt)")
+    ap.add_argument("--curve-train", type=int, default=0,
+                    help="> 0: after every epoch also evaluate N fixed training samples and write log_full.csv")
+    ap.add_argument("--seed", type=int, default=None)
     a = ap.parse_args()
+    if a.seed is not None:
+        torch.manual_seed(a.seed)
 
     dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     torch.backends.cuda.matmul.allow_tf32 = True
@@ -156,6 +161,10 @@ def main():
     log = open(run / "log.csv", "a")
     log.write("epoch,train_loss,val_psnr,val_ssim,input_psnr,input_ssim,sec\n")
     log.write(f"0,,{r0['psnr']},{r0['ssim']},{r0['psnr_in']},{r0['ssim_in']},0\n")
+    if a.curve_train:
+        curve_dl = fixed_train_loader(train_ds, a.curve_train, a.bs, a.workers)
+        curve = CurveLog(run / "log_full.csv")
+        curve.write(0, "", evaluate(model, curve_dl, dev), r0)
     best = -math.inf
     for ep in range(a.epochs):
         model.train()
@@ -177,6 +186,11 @@ def main():
               f"SSIM {r['ssim']:.4f} (input {r['ssim_in']:.4f}) | {dt:.0f}s", flush=True)
         log.write(f"{ep + 1},{tot / nb},{r['psnr']},{r['ssim']},{r['psnr_in']},{r['ssim_in']},{dt}\n")
         log.flush()
+        if a.curve_train:
+            rt = evaluate(model, curve_dl, dev)
+            curve.write(ep + 1, tot / nb, rt, r)
+            print(f"   curves: train MAE {rt['mae']:.4f} PSNR {rt['psnr']:.2f} | "
+                  f"val MAE {r['mae']:.4f} PSNR {r['psnr']:.2f}", flush=True)
         ck = {"raft": model.raft.state_dict(), "model_args": model_args, "epoch": ep + 1, "val": r}
         torch.save(ck, run / "last.pt")
         if r["psnr"] > best:
