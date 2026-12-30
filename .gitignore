@@ -18,6 +18,10 @@ __pycache__/
 .env
 .github_token
 
+# Pliki blokady PowerPointa/Worda i duże pliki quizu (tworzy je skrypt)
+~$*
+docs/test_percepcyjny/**/test_percepcyjny*.html
+
 #rzeczy filipa:
 demo_layers/*
 demo_mocny/*

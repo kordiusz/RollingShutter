@@ -1,7 +1,7 @@
 # Kompensacja rolling shutter z dwóch prostopadłych kamer
 
 Praca inżynierska (AGH, Instytut Telekomunikacji, opiekun: dr inż. Jarosław Bułat).
-Autorzy: Igor Kosakowski (dane syntetyczne, modele), Mach (stanowisko, dane rzeczywiste).
+Autorzy: Igor Kosakowski (dane syntetyczne, modele), Filip Mach (stanowisko, dane rzeczywiste).
 
 Dwie kamery RS obok siebie, kamera B obrócona o 90° (czyta kolumny zamiast wierszy).
 Model dostaje po jednej klatce z każdej kamery i zwraca klatkę kamery A bez zniekształceń RS.
@@ -25,19 +25,26 @@ src/                 kod (generatory, modele, trening, demo); opis techniczny: s
   demo.py            demo na próbkach ze zbioru lub parze obrazów (PNG + GIF przed/po)
   demo_real.py       demo na parze zdjęć z prawdziwych kamer (np. wiatrak)
   demo_models.py     porównanie wizualne: ae, zwykły U-Net, corr, RAFT + geometria, model główny (obraz, powiększenie, błąd, GIF)
+  main_table.py      tabela główna: wszystkie metody na tym samym zbiorze walidacyjnym, tą samą miarą
+  analysis_b.py      gdzie pomaga kamera B (błąd w funkcji różnicy chwil odczytu)
   preview.py         podgląd zbioru
   project_paths.py   układ folderów na Google Drive (używany przez notatniki)
 configs/             parametry generatorów (kamery, zakresy ruchu)
 notebooks/           notatniki Colab, numerowane w kolejności użycia; jak trenować: notebooks/README.md
   04_raft_geom.ipynb     RAFT + geometria: ewaluacja, dostrajanie, demo wiatraka
-  05_unet.ipynb          RAFT + geometria + U-Net poprawiający (najlepszy model, 35,81 dB)
+  05_unet.ipynb          RAFT + geometria + U-Net poprawiający (najlepszy model, PSNR całego obrazu 35,37 dB)
   06_unet_plain.ipynb    zwykły U-Net bez RAFT i geometrii (punkt odniesienia, 30 epok)
   07_demo_v2.ipynb       geometria v2, dostrojenie RAFT z v2, demo (koło, próbki ze zbioru)
   08_synteza.ipynb       synteza obrazu wprost: zwykły U-Net od zera (długo), autoenkoder, enkoder + korelacja
   09_ablacje.ipynb       ablacje: bez kamery B (U-Net, corr) i korelacja + geometria (czy kluczem jest geometria, czy RAFT)
+  10_mix_layers.ipynb    trening na zbiorze mieszanym X4K + warstwowy
+  11_tabela_glowna.ipynb tabela główna z pracy (bez treningu)
+  12_demo_real.ipynb     demo na nagraniu z telefonów (wiatrak)
 experiments/README.md  REJESTR wszystkich treningów: co, kiedy, na czym, wyniki, gdzie wagi
 docs/                karta tematu, plan spotkań, wyniki; literatura (PDF-y tylko lokalnie)
   etap1_motionnet.md   etap 1 (MotionNet, sam ruch kamery, 13.10): opis, wyniki, jak odtworzyć usunięty kod
+  rysunki/praca/       rysunki użyte w pracy (rozdziały 2-4, część Igora) i skrypty do nich
+  test_percepcyjny/    test percepcyjny (10 osób): opis, skrypty, anonimowe odpowiedzi, wynik
 ```
 
 Duże pliki **nie są w gicie**: zbiory, wagi (`*.pt`) i wyniki są na Google Drive.

@@ -1,0 +1,26 @@
+# 25 scen quizu v3. Wybrane recznie: wyrazny ksztalt albo napis, kazda inna z wygladu, osiaga 14 dB. Kolejne piatki = bloki rotacji.
+006/occ018.806_f2241.mp4  # ciezarowka, skrzynki, napisy
+008/occ010.856_f4193.mp4  # tabliczka 397
+099/occ008.839_f0289.mp4  # latarnia
+009/occ051.290_f2129.mp4  # van, kolo
+068/occ011.511_f0625.mp4  # okna
+008/occ043.798_f3953.mp4  # kolo auta
+007/occ014.143_f2689.mp4  # szyld z logo
+138/occ008.584_f4609.mp4  # slupki
+042/occ009.614_f2321.mp4  # chlopiec w czapce
+084/occ012.376_f0849.mp4  # szyld Reebok
+009/occ009.574_f2721.mp4  # napis VOLVO, kolo
+008/occ020.454_f4081.mp4  # zolty szyld
+016/occ012.451_f4689.mp4  # latarnia uliczna
+046/occ013.920_f3345.mp4  # parasol
+032/occ008.302_f2113.mp4  # okno, belki
+010/occ009.690_f2257.mp4  # kontener z napisem
+016/occ009.791_f2193.mp4  # slupek, przechodzien
+083/occ026.408_f4817.mp4  # jasny slup
+027/occ028.683_f3025.mp4  # slup przed witryna z napisami
+014/occ009.536_f3041.mp4  # auto terenowe
+006/occ029.839_f2961.mp4  # czerwona tablica, drzewo
+068/occ040.517_f4145.mp4  # slup z transformatorem
+099/occ012.378_f2721.mp4  # ludzie przy latarni
+130/occ010.368_f2353.mp4  # konstrukcja stalowa
+009/occ014.337_f2545.mp4  # wywrotka, budynek

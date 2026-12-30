@@ -102,4 +102,7 @@ axg.set_title("wzorzec GS: t = 0", fontsize=11, color="#1B365D", fontweight="bol
 
 OUT.parent.mkdir(exist_ok=True)
 fig.savefig(OUT, dpi=250, facecolor="white")
-print("zapisano", OUT, "szerokość potrzebna [in]:", round(xg + s, 2))
+OUT_PDF = ROOT / "docs/rysunki/praca/skladanie_klatki.pdf"   # wersja do pracy (wektorowe napisy i ramki)
+OUT_PDF.parent.mkdir(parents=True, exist_ok=True)
+fig.savefig(OUT_PDF, dpi=250, facecolor="white")
+print("zapisano", OUT, OUT_PDF, "szerokość potrzebna [in]:", round(xg + s, 2))

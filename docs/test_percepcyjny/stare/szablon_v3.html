@@ -1,0 +1,38 @@
+<!DOCTYPE html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Test widoczności efektu RS</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#6b6b6b;color:#fff;font:17px/1.5 system-ui,sans-serif}
+main{max-width:1120px;margin:0 auto;padding:8px 20px}h1{font-size:24px;margin:8px 0 12px}.karta{background:#2b2b2b;border-radius:10px;padding:24px 28px;max-width:720px;margin:40px auto}
+.uklad{display:flex;gap:28px;justify-content:center;align-items:center;min-height:calc(100vh - 16px)}.para{display:flex;flex-direction:column;gap:6px}figure{margin:0}.para img{width:min(512px,calc(50vh - 44px),58vw);aspect-ratio:1;display:block}figcaption{font-size:15px;line-height:24px}
+.oceny{display:flex;flex-direction:column;gap:8px;margin:0 0 16px;width:min(230px,34vw)}button{font:inherit;background:#2b2b2b;color:#fff;border:1px solid #999;border-radius:8px;padding:10px 14px;cursor:pointer}
+button:hover{background:#444}button:focus-visible{outline:3px solid #9cf}button b{display:block;font-size:20px}.stopka{display:flex;justify-content:space-between;color:#eee;font-size:15px}
+table{border-collapse:collapse;margin:14px 0;width:100%;font-variant-numeric:tabular-nums}th,td{padding:6px 8px;border-bottom:1px solid #666;text-align:right}th:first-child,td:first-child{text-align:left}
+input,select{font:inherit;padding:8px;border-radius:6px;border:1px solid #999;background:#1c1c1c;color:#fff}textarea{width:100%;height:90px;font:13px monospace;background:#1c1c1c;color:#ddd;border:1px solid #777}
+</style></head><body><main id="m"></main><script id="d" type="application/json">__DANE__</script><script>
+const D=JSON.parse(document.getElementById('d').textContent),M=document.getElementById('m');
+const O=[[5,'nie widzę różnicy'],[4,'widzę, ale nie przeszkadza'],[3,'trochę przeszkadza'],[2,'przeszkadza'],[1,'bardzo przeszkadza']];
+let S={nr:0,kol:[],odp:[],i:0},t0=0;
+const tasuj=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+// Rotacja: kazda scena tylko raz na osobe. Blok 5 scen jest identyczny (kontrola), pozostale 20 dostaje po 4 na kazdy z 5 poziomow.
+// Miedzy osobami poziomy przechodza przez wszystkie sceny, wiec trudnosc sceny nie miesza sie z PSNR.
+function przydzial(n){const p=(n-1)%10;return D.map((_,a)=>[a,Math.floor(a/5)===p%5?-1:(a+p+(p>=5?1:0))%5])}
+function losuj(){return tasuj(przydzial(S.nr))}
+function start(){M.innerHTML=`<div class="karta"><h1>Test widoczności efektu RS</h1><p>Zobaczysz ${D.length} par obrazów, każdą z innej sceny. U góry zawsze jest <b>wzorzec</b>, na dole obraz <b>oceniany</b>. Oceń, czy dolny obraz różni się od wzorca.</p>
+<p>Niektóre pary są identyczne. Nie szukaj różnic na siłę: patrz kilka sekund, z normalnej odległości, bez przybliżania. Trwa to około 3 minuty. Oceniasz przyciskami albo klawiszami 1–5.</p>
+<p><label>Numer osoby: <select id="nr"><option value="">wybierz</option>${[...Array(10)].map((_,i)=>`<option>${i+1}</option>`).join('')}</select></label></p><p id="u" role="alert"></p><button id="s">Zacznij</button></div>`;
+ document.getElementById('s').onclick=()=>{const nr=+document.getElementById('nr').value;if(!nr){document.getElementById('u').textContent='Wybierz numer, który dostałeś lub dostałaś od prowadzącego.';return}S={nr,kol:[],odp:[],i:0};S.kol=losuj();pokaz()}}
+function pokaz(){if(S.i>=S.kol.length)return koniec();const[a,b]=S.kol[S.i],s=D[a];
+ M.innerHTML=`<div class="uklad"><div class="para"><figure><figcaption>wzorzec</figcaption><img alt="wzorzec" src="${s.gs}"></figure><figure><figcaption>oceniany</figcaption><img alt="obraz oceniany" src="${b<0?s.gs:s.v[b].img}"></figure></div>
+<div><div class="oceny">${O.map(o=>`<button data-o="${o[0]}"><b>${o[0]}</b>${o[1]}</button>`).join('')}</div><div class="stopka"><button id="w" ${S.i?'':'disabled'}>Cofnij</button><span>${S.i+1} / ${S.kol.length}</span></div></div></div>`;
+ t0=performance.now();M.querySelectorAll('[data-o]').forEach(x=>x.onclick=()=>ocen(+x.dataset.o));document.getElementById('w').onclick=()=>{if(S.i){S.i--;S.odp.pop();pokaz()}}}
+function ocen(o){const[a,b]=S.kol[S.i],v=b<0?null:D[a].v[b];S.odp.push({scena:D[a].sc,poziom:v?v.L:'id',psnr:v?v.psnr:'',ssim:v?v.ssim:'',ocena:o,s:+((performance.now()-t0)/1000).toFixed(1),px:Math.round(document.querySelector('.para img').clientWidth)});S.i++;pokaz()}
+addEventListener('keydown',e=>{if(S.kol.length&&S.i<S.kol.length&&/^[1-5]$/.test(e.key)&&!e.repeat)ocen(+e.key)});
+function koniec(){const csv='osoba,scena,poziom,psnr,ssim,ocena,czas_s,rozmiar_px\n'+S.odp.map(o=>[S.nr,o.scena,o.poziom,o.psnr,o.ssim,o.ocena,o.s,o.px].join(',')).join('\n')+'\n';
+ try{localStorage.setItem('testRS_v3_'+S.nr+'_'+Date.now(),csv)}catch(e){}
+ M.innerHTML=`<div class="karta"><h1>Koniec, dziękujemy!</h1><p>Pobierz plik z wynikami i przekaż go prowadzącemu. Zrób to przed zamknięciem strony.</p>
+<p><button id="pb">Pobierz wyniki</button> <button id="kp">Kopiuj</button> <button id="n">Następna osoba</button></p><textarea id="c" readonly aria-label="Wyniki"></textarea></div>`;
+ const c=document.getElementById('c');c.value=csv;let ok=false;
+ document.getElementById('pb').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='wyniki_osoba_'+String(S.nr).padStart(2,'0')+'.csv';a.click();ok=true};
+ document.getElementById('kp').onclick=e=>{c.select();document.execCommand('copy');e.target.textContent='Skopiowano';ok=true};
+ document.getElementById('n').onclick=()=>{if(ok||confirm('Wyniki nie zostały pobrane. Przejść dalej?')){S={nr:0,kol:[],odp:[],i:0};start()}}}
+start();
+</script></body></html>
